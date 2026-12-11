@@ -4,252 +4,264 @@
 
 **Your personal agent in the trenches.**
 
-Sift is a Telegram-first project for personalised memecoin
-discovery and monitoring.
+Sift is a private Telegram bot for personalised Solana memecoin discovery and
+monitoring: [@SiftAgentbot](https://t.me/SiftAgentbot).
 
-The goal is to help traders spend less time searching for
-tokens, repeating screening checks, and monitoring wallet
-activity across different tools.
+This build combines description-based criteria, bounded discovery, risk evidence
+and admin-controlled group alerts. Candidate sources include PumpPortal,
+GeckoTerminal and direct Meteora DLMM/DAMM v2 APIs. `/verify <CA>` compares
+provider observations for the same pool; it does not certify their accuracy.
+**Unknown required checks never qualify a coin. General bundle coverage remains
+unknown, so the owner's complete risk policy cannot yet produce matching alerts.**
+An optional web workspace shares this process and database. Continuous hosting
+is documented in [docs/hosting.md](docs/hosting.md); public release remains deferred.
+See the [Telegram build milestones](docs/telegram-build-milestones.md) for the
+implemented, tested, live-observed and still-blocked parts of this build.
 
-Bot: [@SiftAgentbot](https://t.me/SiftAgentbot)
+This update adds compact alerts with saved evidence, separate group strategies,
+posting cadence and quiet hours, optional after-call checks, an immutable call
+ledger with fixed-horizon paper outcomes, tester feedback, promotion disclosure,
+holder-account samples and read-only position-size quotes. See the complete
+[competitor-opportunity implementation and operating guide](docs/scout-intelligence.md),
+including what remains unverified or unsupported.
 
-## Current status
+## Current capabilities
 
-Sift is at the beginning of development. This repository now contains
-the first welcome-bot implementation for the existing @SiftAgentbot:
+- DEX Screener market snapshots with one selected pool, retrieval times, unknown
+  metrics and evidence links. Market cap is never replaced by FDV.
+- Same-pool source comparisons with explicit differences and missing data.
+- Individual Copy CA buttons in manual reports, discovery and monitor alerts.
+- Guided criteria, drafts, explicit review/approval and local SQLite persistence.
+- `/describe` turns supported descriptions into a draft with the original text
+  retained. Optional OpenAI interpretation is disabled by default.
+- Bounded GeckoTerminal, Pump.fun (via PumpPortal) and Meteora DLMM/DAMM v2 discovery;
+  explicit activation, private reports, delivery
+  records, pause/resume/stop, dismissal and mute controls.
+- Fixed-pool USD-liquidity monitoring with captured market rules and controls.
+- LP burn verification for supported classic Raydium AMM v4/CPMM and PumpSwap accounts; narrow fixed-cliff
+  Streamflow lock verification for classic SPL LP tokens with exact coverage.
+- PumpSwap pending fees and signed reserves are separated from quote liquidity.
+  Boosted pools show account observations while their protection stays unknown.
+- Pump `create` and supported `create_v2` signing-creator attribution, current holdings, direct PumpSwap
+  sales, separate transfers, confirmed atomic coordinated buys and same-slot flags.
+- Launch signatures used as locators for finalized creation proof; up to three
+  mint-signature pages, bounded transaction reads, and reserved pool-check capacity.
+- `/why` explains saved approval/evidence blockers without changing criteria or
+  making provider requests. `/mapextras` offers explicit liquidity-scope choices
+  when supported wording leaves that choice unresolved.
+- Default free-only configuration, one-process locking per local data directory,
+  read-only storage inspection and consistent backup/restore commands.
+- Read-only **Verification limits** controls in `/agent` and `/scan`; unmapped
+  extra instructions stay saved and continue to block approval.
+- Read-only verification of a supplied Jito bundle ID against finalized on-chain buys.
+- Group admins configure privately, connect a destination in their group, then
+  explicitly approve sharing future matches. Access is rechecked before posting.
 
-- `/start`: a welcome message for approved testers.
-- `/help`: the commands available in this version.
-- `/status`: an honest summary of what is and is not connected.
-- `/id`: shows the sender their own Telegram user ID in a private chat.
-- Plain-language commands (optional): when `ANTHROPIC_API_KEY` is set,
-  Claude maps an approved tester's free text, such as "what works
-  today?", to one of the commands above. Sift still sends its fixed
-  reply for that command; Claude never writes the reply text.
+All 306 automated checks pass on Node.js 24.24.0. Tests use synthetic fixtures
+and a captured public PumpSwap account replay; they contact no providers, Telegram
+or Anthropic. Live source accuracy,
+new risk commands and end-to-end alert behavior still require owner acceptance.
+Earlier owner screenshots verified Telegram welcome/check replies and discovery
+feed access; they did not verify these new risk claims or continuous hosting.
 
-All nine offline tests passed locally and in the owner's Codespace.
-On 2026-10-11, owner-provided screenshots confirmed live `/id`,
-`/start`, `/help`, and `/status` replies from @SiftAgentbot on mobile.
-The status reply correctly identifies scanning and monitoring as unavailable.
-The bot was run temporarily in GitHub Codespaces using Codespaces
-secrets. Continuous hosting has not been configured.
+## Private commands
 
-Discovery, AI screening, token checks, monitoring, and durable
-user/agent state are not implemented. The product features below
-remain planned. The first welcome-response milestone is verified;
-the remaining live acceptance checks below still need confirmation.
+| Command | Purpose |
+| --- | --- |
+| `/start`, `/help`, `/status` | Welcome, commands and actual service/user state |
+| `/id` | Own Telegram ID, in a private chat only |
+| `/setup` | Guided market criteria; send `risk` at the final question to add the explicit risk policy |
+| `/describe <description>`, `/setup <description>` | Prepare a description for review; unresolved instructions block approval |
+| `/agent`, `/cancel` | Review criteria or discard a draft |
+| `/groups` | Review, enable or stop group destinations privately |
+| `/riskrules` | Review replacement of existing extra instructions with the explicit risk policy |
+| `/check <CA>` | Market snapshot and approved-rule evaluation |
+| `/verify <CA>` | Compare DEX Screener/GeckoTerminal and check direct Meteora identity for supported pools |
+| `/liquidity <CA>` | Selected-pool LP protection evidence |
+| `/risk <CA>` | Liquidity, developer and buying evidence, flags and limitations |
+| `/bundle <CA> <ID>` | Verify a known Jito bundle; missing status stays unknown |
+| `/sources`, `/scan` | Inspect feed access; review and explicitly activate discovery |
+| `/why` | Explain saved screening blockers and recent check results without starting a scan |
+| `/watch <CA> <DROP_PERCENT> <HOURS>` | Review a market monitor; duration 1–168 whole hours |
+| `/watchlist`, `/watchalerts` | Monitor controls and saved reports |
+| `/pause`, `/stop` | Pause/stop discovery and all your market monitors |
+| `/resume` | Resume discovery; resume individual monitors in `/watchlist` |
+| `/alerts`, `/unmute <CA>` | Saved discovery reports and token unmute |
+| `/preferences` | Follow-ups, UTC quiet hours, sizing and paper-cost assumptions |
+| `/performance [ID]`, `/calls [PAGE]` | All-call outcomes, missing observations and saved delivery attempts |
+| `/feedback ID RATING OUTCOME` | Unverified private tester feedback, separate from market results |
+| `/followstop ID` | Stop one call's private follow-up notifications |
+| `/size <CA> <USDC>` | Read-only Raydium entry/exit quotes; no wallet or transaction |
+| `/holders <CA>`, `/poolcoverage <CA>` | Bounded account samples and indexed pools, with explicit coverage limits |
+| `/mapextras`, `/audit` | Preview exact risk-policy mapping; inspect rule/configuration history |
+| `/groupstrategy CHAT_ID`, `/groupconfig CHAT_ID MINUTES MAX`, `/grouppause CHAT_ID` | Independent group rules and posting controls, configured privately |
+| `/web`, `/web logout` | One-time sign-in link to the web workspace (when enabled); revoke web sessions |
 
-## How Sift will work
+Start with the [description and group setup guide](docs/agent-discovery.md).
+See [Pump.fun scouting and its coverage limits](docs/pumpfun-discovery.md) and
+[data-source verification with recorded live results](docs/source-verification.md).
+`/sources` now observes PumpPortal for up to 10 seconds before replying. It
+distinguishes a valid event received during the check from a quiet or failed
+observation; existing queued candidates and control messages cannot prove new
+delivery. A live check on October 21 received a creation message in 3.263 seconds.
+The source samples found a large market-cap disagreement and a missing pool
+comparison; they do not establish uniform accuracy. Bubblemaps is deferred; no
+paid integration was added.
+In groups, `/group@SiftAgentbot connect` prepares a connection and
+`/group@SiftAgentbot stop` stops sharing. Sift and the connecting tester must be
+group admins. Other group messages are ignored; adding the bot starts nothing.
 
-1. Describe the tokens you want to find in everyday language.
-2. Answer targeted questions about unclear instructions.
-3. Review measurable screening rules and their limitations.
-4. Approve and activate your agent.
-5. Receive alerts when tokens satisfy your strict requirements.
-6. Choose tokens to monitor for relevant changes.
+Risk rules require **100% selected-pool LP protection**, accept verified LP burns,
+and require six **UTC calendar months remaining** on accepted locks (day clamped
+to month-end). The developer must still hold tokens. Partial sales are allowed
+and flagged; transfers are separate. Confirmed bundles/coordinated buys exclude;
+suspicions are flagged. Unknown required evidence blocks qualification.
 
-AI will interpret instructions and explain findings.
-Explicit rules will evaluate actual market and blockchain data.
+`/riskrules` first shows the exact unresolved text and replacement policy. Its
+button creates a draft; approval and scan activation remain separate. Existing
+market thresholds are retained. Nothing automatically discards old instructions,
+approves rules, starts scans or invites testers. Editing preserves risk rules.
+The replacement policy covers one selected pool, not every pool for a token.
+Use **Verification limits** to review the difference without changing your draft.
 
-## Planned first-version features
+Read [risk evidence and coverage](docs/risk-evidence.md) before testing. Complete
+bundle coverage is unavailable; no lack of observed sales/bundles is treated as
+proof of absence. Wallet attribution is limited to the supported signing creator,
+not a claim about a real person's identity. Other venues, lockers, launch formats,
+positions and missing histories remain unknown. `/watch` is market monitoring,
+not a wallet event subscription or a lock-break detector.
 
-### Personalised discovery
+## Local setup and verification
 
-Configure screening conditions such as token age, market cap,
-liquidity, trading activity, and holder metrics where reliable
-data is available.
-
-Separate strict requirements from warning-only checks.
-Changes to active rules will require user approval.
-
-### Evidence-backed Telegram alerts
-
-Alerts will include:
-
-- Token name, symbol, chain, and full contract address.
-- Reasons the token qualified.
-- Relevant metrics and measurement windows.
-- Detected concerns and unknown checks.
-- Time checked and data freshness.
-- Supporting source or transaction links.
-- Controls to monitor, dismiss, or mute the token.
-
-### Follow-up monitoring
-
-Monitor selected tokens and wallets with supported deployer
-attribution.
-
-Report verified sales, transfers, and uncertain activity
-separately. Track approved liquidity changes and relevant
-screening-condition changes where the data supports them.
-
-### Simple controls
-
-Provide help, status, edit, pause, resume, and stop controls.
-Preserve user settings and monitoring state across restarts.
-
-## Proposed initial scope
-
-These choices remain provisional:
-
-- Solana as the first supported chain.
-- One named agent per user.
-- Private testing with the owner before invited testers.
-- Free access during validation.
-- A 24-hour monitoring period with extend and stop options.
-
-Screening thresholds will be chosen by users.
-Example strategies will not become silent defaults.
-
-## Data and evidence principles
-
-- Missing information is unknown, never an invented value.
-- Unknown results cannot pass strict requirements.
-- Live, cached, mock, and unsupported data are distinguished.
-- Market cap and fully diluted valuation are labelled separately.
-- Token creation and the start of trading are distinct events.
-- Discovery sources, venue coverage, and freshness are disclosed.
-- Suspected wallet coordination is not presented as proof.
-- Unsupported bundle analysis is explicitly labelled.
-- Service failures and monitoring interruptions are visible.
-
-## Development roadmap
-
-- [x] Basic Telegram response and configured private tester access.
-- [ ] Durable user settings and agent state.
-- [ ] Real token-data checks and evidence validation.
-- [ ] Conversational setup and rule approval.
-- [ ] One complete discovery-to-alert flow.
-- [ ] Follow-up monitoring and event classification.
-- [ ] Reliability testing and invited-user validation.
-
-Each stage should report what works, what was tested,
-and what remains incomplete.
-
-## Later possibilities
-
-- Website dashboard.
-- Additional chains.
-- Multiple agents per user.
-- Advanced wallet clustering and bundle investigation.
-- Preference learning from feedback.
-- Periodic summaries.
-- Paid subscriptions.
-
-## Development setup
-
-This milestone uses Node.js 24 LTS and its built-in HTTP and test
-APIs. Its only package is Anthropic's official SDK
-(`@anthropic-ai/sdk`), used for optional plain-language commands.
-
-### Local checks
+Node.js **24 LTS** on Linux with `flock` (available in Codespaces and Ubuntu).
+One runtime package, Anthropic's official SDK (`@anthropic-ai/sdk`), used only
+when optional plain-language commands are on.
 
 ```sh
 npm install
 npm test
+npm run preflight
+npm start
 ```
 
-Tests do not need credentials and do not contact Telegram or Anthropic.
+For the bounded live source diagnostic, stop the other Sift process and run
+`npm run check:live`. It makes read-only public-data requests, leaves saved rules
+unchanged and sends no Telegram message by default. See the
+[live verification steps](docs/pumpfun-discovery.md#run-the-live-check-in-codespaces).
 
-### Connect the existing bot
+`preflight` checks local runtime/private configuration only. It prints no tokens
+or tester IDs, makes no network requests and changes no saved data. It does not
+replace live acceptance. GitHub Actions runs the same offline tests on changes.
 
-Run these steps on the machine that will run the bot, not in a
-GitHub issue, a chat message, or a public repository file editor.
+To connect the existing bot, configure `TELEGRAM_BOT_TOKEN` and
+`SIFT_ALLOWED_USER_IDS` as Codespaces/hosting secrets or in an ignored local
+`.env` copied from `.env.example`. Never put values in chat, issues or Git.
+An empty allowlist enables only private `/id` bootstrap; obtain your ID, add it
+to the allowlist and restart. Test-week preflight requires at least one tester.
 
-1. Copy `.env.example` to `.env`, which is ignored by Git.
-2. Set `TELEGRAM_BOT_TOKEN` in that local file. For hosting, use the
-   provider's secret settings instead. Never share or commit its value.
-3. Start with `SIFT_ALLOWED_USER_IDS` empty and run `npm start`.
-4. Open @SiftAgentbot privately in Telegram and send `/id`.
-5. Add the returned numeric ID to `SIFT_ALLOWED_USER_IDS` and restart.
-   Additional testers can be added as comma-separated IDs.
-6. Send `/start`, `/help`, and `/status` from an allowed account.
-7. Optional: set `ANTHROPIC_API_KEY` to turn on plain-language commands
-   and restart. Send "what can you do?" from an allowed account; the
-   reply should be the `/help` text. `SIFT_CLAUDE_MODEL` overrides the
-   default model, `claude-opus-5-5`.
+Run exactly one polling process. Startup holds a local OS lock for the configured
+data directory and refuses a second process using that directory. Separate
+hosts or separate copies of the database still require operator coordination.
+Startup verifies @SiftAgentbot and refuses to
+poll over an existing webhook; it never removes that webhook automatically.
+Telegram polling conflicts stop the process. Unlisted users cannot use evidence
+commands or background work. Group configuration is limited to verified admins;
+other group traffic cannot read private settings. Access remains private.
+The existing source repository is public; the bot's allowlist controls bot access.
 
-The process verifies that the token belongs to @SiftAgentbot and
-refuses to start polling if a webhook is configured. It never deletes
-an existing webhook automatically. Run only one polling process for
-this bot; Telegram conflict errors stop it.
+### Optional plain-language commands (Claude)
 
-### First live acceptance check
+When `ANTHROPIC_API_KEY` is set, an approved tester's free text such as "what
+works today?" can be routed to `/start`, `/help`, `/status` or `/id`. Sift still
+sends its fixed reply; Claude never writes reply text, changes rules or sees
+slash commands, messages from unlisted accounts, or free text that a setup or
+description flow is waiting for. It is only a last fallback.
 
-Checked items reflect owner-provided screenshots; unchecked items
-have not yet been confirmed in live Telegram testing.
+This is a paid API, so **free-only mode refuses to start while the key is set**:
+leave `ANTHROPIC_API_KEY` empty unless you set `SIFT_FREE_ONLY=false`.
+`SIFT_CLAUDE_MODEL` overrides the default model, `claude-opus-5-5`. Up to 500
+characters of the message are sent to Anthropic's API and handled under its
+API policies. Each tester can make up to 5 such requests a minute. If Anthropic
+rejects the key or model, the feature turns off until restart and `/status`
+says so.
 
-- [x] `/id` returns the sender's own ID in a private chat.
-- [x] An allowed tester receives the welcome on mobile.
-- [ ] An unlisted account receives a private-testing notice and can only
-  retrieve its own ID.
-- [ ] Group messages do not receive replies.
-- [x] `/help` lists the supported commands.
-- [x] `/status` says that discovery, AI, data, and monitoring are not connected.
-- [ ] Graceful process shutdown and restart with unchanged configuration.
+## One week before any public release
 
-### Testing in GitHub Codespaces
+Follow [the private testing plan](docs/private-testing.md), including owner
+acceptance before invitations and a daily evidence record. No test week has been
+started and no public release is automatic. General bundle coverage, live risk
+evidence, complete full-strategy discovery and continuous hosting remain open
+release requirements. Do not relax thresholds to manufacture a match.
 
-Set `TELEGRAM_BOT_TOKEN` and `SIFT_ALLOWED_USER_IDS` (and optionally
-`ANTHROPIC_API_KEY`) as personal Codespaces secrets, granting access only to this repository. Stop and
-reopen an existing Codespace after adding or changing those secrets,
-then run `npm start`. A local `.env` file is unnecessary in this setup;
-the `.env not found` notice is expected when the variables come from
-Codespaces secrets.
+The default build enforces **`SIFT_FREE_ONLY=true`** and makes **no paid AI calls**.
+It refuses to start with paid AI enabled while this guard is on. Local description parsing and the
+existing public data sources require no new paid subscription. Optional AI is
+off. A future separately funded operator would need to explicitly disable the
+free-only guard before enabling `SIFT_AI_ENABLED`, `OPENAI_API_KEY` and
+`SIFT_AI_MODEL`; keep the guard on for the current $0 build. API usage is separately billed; ChatGPT/Codex credits do not
+fund it. See the [limits and configuration](docs/agent-discovery.md#optional-ai-interpretation).
+No paid service was activated, and no hosting purchase was made. Codespaces is
+temporary and consumes existing compute/storage allowances. The bot only works
+while its process runs; a calendar week is not a claim of seven-day uptime.
 
-Codespaces is a temporary test environment. Stop it when finished to
-conserve included compute usage; stored Codespaces also consume the
-storage allowance. Review account usage and billing settings before
-continued use. Running this test does not establish continuous hosting.
+## Storage and operating limits
 
-### Current runtime limits
+Local `.sift/agents.sqlite` (or `SIFT_DATA_DIR/agents.sqlite`) stores per-user criteria, drafts, polling receipts,
+scan/watch state, evaluations, mutes, group destinations/delivery records and AI
+request reservations. It also retains original call snapshots, fixed-horizon
+observations, follow-up events, preferences, rule/configuration history and
+unverified tester feedback. These records are not automatically pruned; monitor
+disk usage and include them in private backups. Original descriptions may be saved with criteria. Its directory
+and database use restrictive permissions; the database is not encrypted. Keep
+the data directory and WAL/SHM files private. Use the consistent backup tool in
+[storage recovery](docs/telegram-build-milestones.md#storage-recovery); copying
+only an active database file can omit committed WAL data. Restarting
+with the same database preserves state; deleting the runtime/database loses it.
+Corrupt state stops the bot rather than replacing user settings.
 
-This version uses long polling and replies only while its process is
-running. GitHub stores the code; it does not host this always-on process.
-To keep the bot online, run it on a small Linux server (VPS) as a
-system service: [docs/hosting.md](docs/hosting.md) walks through the
-setup, and `deploy/sift-bot.service` is the service file. The server
-provider's fee is a separate decision for the owner.
+Discovery checks at most 20 distinct candidates per cycle, interleaving the first
+GeckoTerminal new-pools page, a bounded Pump.fun event queue and the first 20
+pools from each Meteora protocol. Both Meteora pool mints are candidates; X/Y
+is not assumed to mean base/quote. Meteora candidates rotate after selection.
+`SIFT_METEORA_ENABLED=false` disables both direct Meteora feeds. PumpPortal's
+free launch/migration subscriptions are enabled by default; no key or wallet is
+used. The stream connects only for approved active scans or short `/sources`
+diagnostics. It retains at most 200 candidates for 20 minutes in memory, rotating
+attempted candidates for indexing retries. Dropped events and gaps remain visible.
+Market checks share a three-second cooldown; GeckoTerminal has a one-minute
+cache; Meteora refreshes at most once per minute per protocol. Risk checks have a one-minute cooldown and a 45-second deadline, so not
+all candidates receive chain evidence. Unknown/limited evidence cannot match.
+Source limits and slow calls extend cycle times; there is no downtime catch-up.
 
-There is no database, scanning job, saved strategy, or alert history.
-Tester IDs are read from configuration at startup. Message bodies and
-bot tokens are not logged by this application. Telegram still handles
-messages under its own service policies.
+Each discovery rule set/token gets at most one automatic delivery attempt.
+Reports are saved first; failed/uncertain sends are available in `/alerts`
+instead of blindly retried. Monitoring allows three open monitors per user,
+twenty process-wide, and three attempted alerts per user per cycle. Each monitor
+condition reports once; repeat events may not re-alert. Extra reports are saved
+as suppressed. This is not exactly-once delivery or a complete observation time
+series. Retention/deletion and continuous hosting remain future work.
 
-When plain-language commands are on, the text of an approved tester's
-non-command message (up to 500 characters) is sent to Anthropic's API
-to choose a command, and is handled under Anthropic's API policies.
-Slash commands and messages from unlisted accounts are never sent.
-Each such message is one paid API request. If Claude is unavailable,
-declines, or answers outside the fixed command list, Sift sends its
-usual "not available yet" reply instead.
+Group posting permits three destinations per tester and three attempts per
+destination per cycle. Each destination/rule set/token is attempted once; a
+restart or reconnect does not replay prior alerts. Group errors are visible in
+`/groups`. Pausing a private scan prevents group posts. Approved-rule changes
+pause group destinations until the admin reconnects and reviews them again.
 
-Each tester can make up to 5 such requests a minute; further messages
-get the fixed replies without calling Claude. If Anthropic rejects the
-API key or model, plain-language commands turn off until the next
-restart, and `/status` says so. Updates are answered one at a time, so a
-slow Claude request delays later replies (by up to about 40 seconds in
-the worst case).
+If Telegram permanently rejects a reply (a 4xx error other than a rate limit,
+such as a blocked bot or a missing chat), that update is skipped with a warning.
+An unexpected error while handling one update also skips it, so one message
+cannot stall all later ones. Storage errors stop the bot; rate limits, server
+errors and network failures are retried, reusing the reply already built.
 
-If Telegram permanently rejects a reply (a 4xx error other than a rate
-limit, such as a blocked bot or a missing chat), that update is skipped
-with a warning so one message cannot stall all later ones. Rate limits,
-server errors, and network failures are retried.
+## Hosting and the web workspace
 
-Update offsets are held in memory. A restart or an uncertain network
-delivery can repeat a greeting. Persistent processing and delivery
-records are required before adding discovery or monitoring alerts.
-Telegram may retain pending updates for up to 24 hours; earlier
-messages can be processed on first startup.
+The bot only works while its process runs. To keep it online, run it on a small
+Linux server as a system service: [docs/hosting.md](docs/hosting.md) walks
+through the setup, including serving the web workspace over HTTPS with Caddy,
+and `deploy/sift-bot.service` is the service file. The same process serves the
+[web workspace](docs/web-workspace.md) from `SiftAgent/dist/app` when
+`SIFT_WEB_ENABLED=true`; there is still one poller and one database.
 
-Credentials must remain outside source control, chat, and logs.
-
-## Product boundaries
-
-Sift will not connect to trading wallets, hold funds, request
-private keys, or execute trades.
-
-A token matching screening conditions does not establish
-safety or predict profit. Users remain responsible for their
-research and trading decisions.
-
+A USD liquidity fall may reflect prices or balances; it is not proof of removal,
+a broken lock or developer selling. Matching criteria never establishes safety
+or predicts returns. Sift does not hold funds, ask for private keys or trade.

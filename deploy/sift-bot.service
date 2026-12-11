@@ -29,14 +29,16 @@ RestartSec=10
 # The bot finishes its current Telegram request and exits on SIGTERM.
 TimeoutStopSec=40
 
-# Writable data directory for saved state (/var/lib/sift-bot). Unused by the
-# welcome bot; used by later versions that keep SQLite data in SIFT_DATA_DIR.
+# Writable data directory for the SQLite database (/var/lib/sift-bot): every
+# tester's criteria, scans, monitors and alerts. Back it up (docs/hosting.md).
 # This setting overrides any SIFT_DATA_DIR in .env.
 StateDirectory=sift-bot
 StateDirectoryMode=0700
 Environment=SIFT_DATA_DIR=/var/lib/sift-bot
 
-# Hardening: the bot only needs outbound HTTPS and its data directory.
+# Hardening: the bot needs outbound HTTPS, its data directory and, with the web
+# workspace on, a loopback listener on 127.0.0.1:3000 (reached through Caddy).
+# It reads SiftAgent/dist/app under /home/sift, which ProtectHome keeps read-only.
 NoNewPrivileges=true
 PrivateTmp=true
 PrivateDevices=true

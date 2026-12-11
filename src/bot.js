@@ -2,25 +2,29 @@ export const BOT_USERNAME = 'SiftAgentbot';
 
 export const WELCOME = [
   'Sift — Your personal agent in the trenches.',
-  'Your criteria. Your watchlist. Less noise, more context.',
-  'Welcome to the first test version. Discovery, AI screening and monitoring are not live yet.',
+  'Sift is being built to find coins that fit your criteria and send their CAs with reasons. Personalised discovery is the goal.',
+  'Describe your criteria with /describe, or use /setup for guided rules. Review and approve them, then use /scan to start scouting. Sift sends matching Solana CAs with reasons and warnings.',
+  'Private test version. Complete bundle coverage is not live yet; unknown required checks cannot qualify coins. Description parsing works locally; optional AI requires separate configuration. /risk checks limited evidence and /watch monitors market data. Admins can enable group alerts through /groups.',
   'Use /help for commands or /status to see what is available.',
 ].join('\n\n');
 
-const helpText = (aiCommands) => [
+const HELP = [
   'Sift is in private testing.',
-  '/start — Welcome to Sift\n/help — Available commands\n/status — What works today\n/id — Your Telegram user ID',
-  ...(aiCommands ? ['You can also ask in plain words, such as "what works today?"'] : []),
-  'Token checks, screening rules and monitoring will arrive in later stages. No wallet connection is needed.',
+  '/web — Open your private web workspace (when enabled)\n/web logout — Revoke your web sessions',
+  '/start — Welcome to Sift\n/describe <description> — Prepare criteria for review\n/setup — Guided criteria setup\n/setup <description> — Prepare criteria from a description\n/agent — Review your saved rules\n/groups — Review and enable group destinations privately\n/riskrules — Review the explicit private-test risk policy\n/risk <CA> — Liquidity, creator and buying evidence\n/bundle <CA> <ID> — Verify a known Jito bundle\n/cancel — Discard your draft\n/check <CA> — Solana market snapshot and approved-rule check\n/verify <CA> — Compare sources for the same pool\n/liquidity <CA> — Manual liquidity evidence (limited pool support)\n/scan — Review/start discovery and see scan status\n/watch — Set a liquidity-drop monitor\n/watchlist — Monitor status and controls\n/watchalerts — Saved monitoring reports\n/pause — Pause discovery and monitors\n/resume — Resume discovery; /watchlist resumes monitors\n/stop — Stop discovery and monitors\n/alerts — Latest saved discovery reports\n/unmute <CA> — Unmute a token\n/sources — Test the candidate feed without activating\n/help — Available commands\n/status — What works today\n/id — Your Telegram user ID',
+  'Group admins: send /group@SiftAgentbot connect in the group, then /groups privately to approve sharing. Adding the bot alone starts nothing. Any verified group admin can use /group@SiftAgentbot stop.',
+  '/why — Explain approval blockers and recent saved discovery results without changing your rules',
+  '/preferences — Follow-ups, quiet hours and paper-cost assumptions\n/performance — All-call paper outcomes and coverage\n/calls [PAGE] — Call IDs, including failed deliveries\n/feedback ID 1-5 OUTCOME — Your unverified tester report\n/followstop ID — Stop a call’s follow-up notifications\n/size <CA> <USDC> — Read-only entry/exit quotes\n/holders <CA> — Largest token-account sample\n/poolcoverage <CA> — Indexed pool inventory and its limits\n/mapextras — Review mapping saved explicit risk policies\n/audit — Your rule/configuration history\n/groupstrategy CHAT_ID — Separate group strategy draft\n/groupconfig CHAT_ID MINUTES MAX — Group posting cadence\n/grouppause CHAT_ID — Pause one group',
+  'Discovery uses GeckoTerminal and, when enabled, Pump.fun events via PumpPortal and direct Meteora DLMM/DAMM v2 feeds. DEX Screener supplies market checks; new coins may lack indexed data. Complete bundle coverage is not available yet. Optional AI interpretation requires operator configuration; market monitoring uses /watch. Approving rules does not start a scan; review /scan separately. No wallet connection is needed.',
 ].join('\n\n');
 
-const statusText = (aiCommands) => [
+const STATUS = [
   'Sift status',
-  `Telegram replies: available\nPlain-language commands: ${aiCommands ? 'available (Claude)' : 'off'}\nDiscovery: not connected\nAI screening: not connected\nToken data: not connected\nMonitoring: not connected\nSaved criteria: not available`,
-  'This is a welcome-bot test. No scans or alerts are running.',
+  'Telegram replies: available\nToken checks: /check <CA> — Solana via DEX Screener\nCriteria: /describe, /setup and /agent\nDiscovery: approved rules only; explicit activation required\nGroup destinations: /groups (admin-controlled)\nMarket monitoring: /watch and /watchlist (fixed pool)\nRisk evidence: /risk (limited coverage; unknowns block qualification)',
+  'Use /scan for your discovery status. A saved draft is not an active scan.',
 ].join('\n\n');
 
-const UNSUPPORTED = 'This version supports /start, /help, /status and /id. Token checks and scanning are not available yet.';
+const REPLIES = new Map([['start', WELCOME], ['help', HELP], ['status', STATUS]]);
 
 export function readConfig(env) {
   const token = env.TELEGRAM_BOT_TOKEN?.trim();
@@ -38,51 +42,35 @@ export function readConfig(env) {
   return { token, allowedUserIds };
 }
 
-// Private text messages from people only; everything else is ignored.
-function privateMessage(update) {
+// Shared private-chat routing for both simple replies and data commands.
+export function commandFor(update) {
   const message = update?.message;
   if (message?.chat?.type !== 'private' || message.from?.is_bot ||
       !Number.isSafeInteger(message.from?.id) ||
-      !Number.isSafeInteger(message.chat.id) || typeof message.text !== 'string') {
+      !Number.isSafeInteger(message.chat.id) || message.chat.id !== message.from.id || typeof message.text !== 'string') {
     return null;
   }
-  return message;
-}
 
-function commandReply(command, message, allowedUserIds, aiCommands) {
-  const chat_id = message.chat.id;
-  if (command === 'id') {
-    return { chat_id, text: `Your Telegram user ID: ${message.from.id}\n\nSift is in private testing. This command only shows your own ID.` };
-  }
-  if (!allowedUserIds.has(message.from.id)) {
-    return { chat_id, text: 'Sift is in private testing. Your account does not have tester access yet.\n\nUse /id to find the ID needed for access.' };
-  }
-  if (command === 'start') return { chat_id, text: WELCOME };
-  if (command === 'help') return { chat_id, text: helpText(aiCommands) };
-  if (command === 'status') return { chat_id, text: statusText(aiCommands) };
-  return { chat_id, text: UNSUPPORTED };
-}
-
-// Pure routing: private chats only, no state changes and no message logging.
-export function replyFor(update, allowedUserIds, aiCommands = false) {
-  const message = privateMessage(update);
-  if (!message) return null;
-  const match = /^\/([a-zA-Z0-9_]+)(?:@([a-zA-Z0-9_]+))?(?:\s|$)/.exec(message.text);
+  const match = /^\/([a-zA-Z0-9_]+)(?:@([a-zA-Z0-9_]+))?(?:\s+([\s\S]*))?$/.exec(message.text.trim());
   if (match?.[2] && match[2].toLowerCase() !== BOT_USERNAME.toLowerCase()) return null;
-  return commandReply(match?.[1]?.toLowerCase(), message, allowedUserIds, aiCommands);
+  return { command: match?.[1]?.toLowerCase(), args: match?.[3]?.trim() ?? '',
+    userId: message.from.id, chatId: message.chat.id };
 }
 
-// Plain-language messages from approved testers may be mapped to a command by
-// `interpreter` (Claude). Slash commands and unlisted accounts never reach it,
-// and the reply is always one of the fixed texts above.
-export async function respond(update, allowedUserIds, interpreter, signal) {
-  const message = privateMessage(update);
-  if (interpreter?.available && message && !message.text.startsWith('/') && allowedUserIds.has(message.from.id)) {
-    const command = await interpreter.interpret(message.text, { userId: message.from.id, signal });
-    if (command) return commandReply(command, message, allowedUserIds, true);
+// Pure replies: no state changes and no message logging.
+export function replyFor(update, allowedUserIds) {
+  const context = commandFor(update);
+  if (!context) return null;
+  const { command, userId, chatId } = context;
+  if (command === 'id') {
+    return { chat_id: chatId, text: `Your Telegram user ID: ${userId}\n\nSift is in private testing. This command only shows your own ID.` };
   }
-  // Read `available` again: a rejected key switches it off during the call.
-  return replyFor(update, allowedUserIds, Boolean(interpreter?.available));
+  if (!allowedUserIds.has(userId)) {
+    return { chat_id: chatId, text: 'Sift is in private testing. Your account does not have tester access yet.\n\nUse /id to find the ID needed for access.' };
+  }
+  const text = REPLIES.get(command) ??
+    'Use /describe followed by your criteria, /setup for guided rules, /scan for discovery or /check <CA> for a Solana market snapshot. Complete bundle checks are not available yet; /risk checks supported evidence; /groups manages group alerts.';
+  return { chat_id: chatId, text };
 }
 
 export function verifyBot(identity, webhook) {
@@ -96,3 +84,4 @@ export function verifyBot(identity, webhook) {
     throw new Error('A Telegram webhook is already configured. Resolve the existing deployment before polling.');
   }
 }
+

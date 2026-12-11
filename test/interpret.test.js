@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import Anthropic from '@anthropic-ai/sdk';
-import { respond, WELCOME } from '../src/bot.js';
+import { replyFor, WELCOME } from '../src/bot.js';
+import { createResponder } from '../src/commands.js';
+import { openAgentStore } from '../src/agent-store.js';
+import { readRuntimeConfig } from '../src/runtime-safety.js';
 import {
   createInterpreter, DEFAULT_CLAUDE_MODEL, INTERPRETED_COMMANDS, MAX_INTERPRET_LENGTH, RATE_LIMIT, readInterpreterConfig,
 } from '../src/interpret.js';
@@ -119,14 +122,19 @@ test('API failures are logged by status only and do not throw', async () => {
   }
 });
 
+// The full bot's responder with only the Claude router attached (no store, no
+// providers): the same fallback path production uses for unclaimed free text.
+const respond = (u, allowedIds, interpreter, signal) => createResponder({ interpreter })(u, allowedIds, signal);
+const FALLBACK = replyFor(update('anything'), allowed).text;
+
 test('testers get fixed replies for plain-language requests', async () => {
   const seen = [];
   const interpreter = fakeInterpreter((text) => { seen.push(text); return { hi: 'start', 'what is my id': 'id', 'find me coins': 'unsupported' }[text] ?? null; });
   assert.equal((await respond(update('hi'), allowed, interpreter)).text, WELCOME);
   assert.match((await respond(update('what is my id'), allowed, interpreter)).text, /user ID: 42/);
-  assert.match((await respond(update('find me coins'), allowed, interpreter)).text, /not available yet/);
+  assert.equal((await respond(update('find me coins'), allowed, interpreter)).text, FALLBACK);
   // Interpreter could not decide: same fixed fallback as before.
-  assert.match((await respond(update('something else'), allowed, interpreter)).text, /not available yet/);
+  assert.equal((await respond(update('something else'), allowed, interpreter)).text, FALLBACK);
   assert.deepEqual(seen, ['hi', 'what is my id', 'find me coins', 'something else']);
 });
 
@@ -147,16 +155,34 @@ test('slash commands, unlisted accounts and groups never reach Claude', async ()
   assert.equal(calls, 0);
 });
 
-test('help and status say whether plain-language commands are on', async () => {
+test('free text answering a setup question goes to setup, never to Claude', async (t) => {
+  const agents = openAgentStore({ memory: true });
+  t.after(() => agents.close());
+  let calls = 0;
+  const respondTo = createResponder({ agents, interpreter: fakeInterpreter(() => { calls += 1; return 'start'; }) });
+  let id = 0;
+  const say = (text) => respondTo({ ...update(text), update_id: ++id }, allowed);
+  await say('/setup');
+  const reply = await say('Test agent');
+  assert.notEqual(reply.text, WELCOME);
+  assert.equal(calls, 0);
+});
+
+test('status says whether plain-language commands are on', async () => {
   assert.match((await respond(update('/status'), allowed, null)).text, /Plain-language commands: off/);
-  assert.doesNotMatch((await respond(update('/help'), allowed, null)).text, /plain words/);
-  assert.match((await respond(update('/help'), allowed, fakeInterpreter(() => null))).text, /plain words/);
 });
 
 test('status reports plain-language commands as off once the key is rejected', async () => {
   const { client } = fakeClient(apiError(401));
   const interpreter = createInterpreter({ client, log: silent });
-  // The message that discovers the bad key already gets the "off" wording.
-  assert.match((await respond(update('what works?'), allowed, interpreter)).text, /not available yet/);
+  // The message that discovers the bad key already gets the fixed fallback.
+  assert.equal((await respond(update('what works?'), allowed, interpreter)).text, FALLBACK);
   assert.match((await respond(update('/status'), allowed, interpreter)).text, /Plain-language commands: off/);
+});
+
+test('free-only mode refuses to start with a Claude key set', () => {
+  assert.throws(() => readRuntimeConfig({ ANTHROPIC_API_KEY: 'k' }), /Leave ANTHROPIC_API_KEY empty/);
+  assert.throws(() => readRuntimeConfig({ SIFT_FREE_ONLY: 'true', ANTHROPIC_API_KEY: 'k' }), /Leave ANTHROPIC_API_KEY empty/);
+  assert.equal(readRuntimeConfig({ SIFT_FREE_ONLY: 'false', ANTHROPIC_API_KEY: 'k' }).freeOnly, false);
+  assert.equal(readRuntimeConfig({ ANTHROPIC_API_KEY: '  ' }).freeOnly, true);
 });
