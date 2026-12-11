@@ -4,7 +4,7 @@ This guide runs @SiftAgentbot around the clock on a small Linux server
 (VPS), together with the web workspace, so testers can use Telegram, the
 web app, or both. The bot restarts by itself after a crash or a reboot.
 Expect about 30 minutes, plus a small monthly server fee from the provider
-you choose and a domain you own (check their current prices).
+you choose (check their current prices), plus your `siftagent.tech` domain.
 
 One bot process does everything: it polls Telegram, runs discovery and
 monitoring, and serves the web workspace and its `/api` on `127.0.0.1:3000`.
@@ -13,7 +13,7 @@ certificate, and is the only thing reachable from the internet besides SSH.
 
 ```
 Telegram  <── long polling (outbound) ──  sift-bot  ──  SQLite (/var/lib/sift-bot)
-Browser   ── https://app.example.com ──>  Caddy :443 ──> 127.0.0.1:3000 (sift-bot)
+Browser   ── https://app.siftagent.tech ──>  Caddy :443 ──> 127.0.0.1:3000 (sift-bot)
 ```
 
 If you only want the Telegram bot, skip steps 5 and 9 and leave
@@ -22,8 +22,8 @@ If you only want the Telegram bot, skip steps 5 and 9 and leave
 ## What you need
 
 - A VPS provider account, for example Hetzner, DigitalOcean or Vultr.
-- A domain you own, where you can add DNS records. This guide uses
-  `app.example.com`; replace it with your own subdomain everywhere.
+- The `siftagent.tech` domain, where you can add DNS records. The web
+  workspace lives at `app.siftagent.tech`.
 - `TELEGRAM_BOT_TOKEN` from @BotFather. Telegram bot tokens do not
   expire; they stop working only if you revoke them.
 - Your numeric Telegram user ID for `SIFT_ALLOWED_USER_IDS`. If you
@@ -115,7 +115,7 @@ If your server also has an IPv6 address, add an `AAAA` record for it too.
 Check it from the server (it can take a few minutes to appear):
 
 ```sh
-getent hosts app.example.com    # should print YOUR_SERVER_IP
+getent hosts app.siftagent.tech    # should print YOUR_SERVER_IP
 ```
 
 Install Caddy from its official package repository, as root:
@@ -131,7 +131,7 @@ Replace the default configuration:
 
 ```sh
 cat > /etc/caddy/Caddyfile <<'EOF'
-app.example.com {
+app.siftagent.tech {
     reverse_proxy 127.0.0.1:3000
 }
 EOF
@@ -147,7 +147,7 @@ Don't add CORS headers, a second site that proxies `/api`, or
 `X-Forwarded-*` rewriting; Sift ignores forwarding headers on purpose. If
 you use Nginx instead of Caddy, you must add `proxy_set_header Host $host;`.
 
-Until the bot runs (step 7), `https://app.example.com` answers with an
+Until the bot runs (step 7), `https://app.siftagent.tech` answers with an
 empty `502` page. That is expected.
 
 ## 6. Add your secrets and settings
@@ -171,7 +171,7 @@ SIFT_WEB_ENABLED=true
 SIFT_WEB_ROOT=../SiftAgent/dist/app
 SIFT_WEB_HOST=127.0.0.1
 SIFT_WEB_PORT=3000
-SIFT_WEB_ORIGIN=https://app.example.com
+SIFT_WEB_ORIGIN=https://app.siftagent.tech
 ```
 
 `SIFT_WEB_ORIGIN` must be exactly the address people type: `https://`, your
@@ -206,7 +206,7 @@ You should see `Sift private test bot is running.` and
    `SIFT_ALLOWED_USER_IDS`, stop the bot with Ctrl+C and start it again.
 2. Send `/status`; it should answer.
 3. Send `/web`. Open the link it sends within five minutes. The workspace
-   should open at `https://app.example.com/app/` and say it is connected.
+   should open at `https://app.siftagent.tech/app/` and say it is connected.
 
 Stop it with Ctrl+C, remove the test data and leave the `sift` user:
 
@@ -241,13 +241,14 @@ Then activate your agent in Telegram: `/start`, then `/describe` or
 `/scan`. Approving rules does not start a scan; that is a separate step.
 Send `/web` again to open the workspace; it shows the same agent.
 
-## 9. Point the public website at the workspace
+## 9. Deploy the website's updated links
 
 The website on Vercel serves only a signed-out copy of the app: Vercel
-cannot run the bot, so that copy can never sign anyone in. Point the
-website's "Open app" links at `https://app.example.com/app/` (in the
-`SiftAgent` repository). Do not put the bot token or any `/api` proxy in
-Vercel.
+cannot run the bot, so that copy can never sign anyone in. The website's
+"Open app" links in the `SiftAgent` repository point at
+`https://app.siftagent.tech/app/`. Once this server answers there, merge
+that change so Vercel redeploys the website. Do not put the bot token or
+any `/api` proxy in Vercel.
 
 ## How testers use it
 
@@ -298,10 +299,10 @@ below) before updates that change storage.
 | `Telegram request failed (401).` | The token is wrong or was revoked. Get the current one from @BotFather, update `.env`, restart. |
 | `Set a valid TELEGRAM_BOT_TOKEN` or `SIFT_ALLOWED_USER_IDS must contain...` | Fix the value in `.env`; IDs are numbers separated by commas. Then restart. |
 | `Free-only mode blocks paid AI.` | A paid AI key or `SIFT_AI_ENABLED=true` is set while `SIFT_FREE_ONLY=true`. Empty it in `.env` and restart. |
-| `SIFT_WEB_ORIGIN requires HTTPS, except on localhost.` | Use `https://app.example.com`, not `http://`. |
+| `SIFT_WEB_ORIGIN requires HTTPS, except on localhost.` | Use `https://app.siftagent.tech`, not `http://`. |
 | `/web` says the web workspace is not enabled | `SIFT_WEB_ENABLED=true` is missing from `.env`, or the bot wasn't restarted after setting it. |
 | Browser shows `502` | Caddy is up but the bot isn't. Check `systemctl status sift-bot`. |
-| Browser shows a certificate error, or Caddy logs mention ACME | DNS doesn't point at this server yet, or ports 80/443 are closed. Check `getent hosts app.example.com` and `ufw status`. |
+| Browser shows a certificate error, or Caddy logs mention ACME | DNS doesn't point at this server yet, or ports 80/443 are closed. Check `getent hosts app.siftagent.tech` and `ufw status`. |
 | Workspace opens but says the backend is not connected | You opened the Vercel copy, or the link expired. Send `/web` again and open the new link within five minutes. |
 | API requests fail with a host or origin error | `SIFT_WEB_ORIGIN` doesn't exactly match the address in the browser, or a proxy changed the `Host` header. |
 | `start request repeated too quickly` / `failed` | The service gave up after 10 failed starts in 5 minutes. Fix the cause in the logs, then `systemctl reset-failed sift-bot && systemctl start sift-bot`. |
